@@ -157,6 +157,7 @@ const serverMessages: Record<string, ServerMessage> = {
     items: [
       { id: "u1", role: "user", kind: "text", text: "テストを直して" },
       { id: "a2:0", role: "assistant", kind: "tool", text: "テストを動かす", tool: "Bash" },
+      { id: "i1", role: "user", kind: "text", text: "[Request interrupted by user for tool use]", note: "interrupted" },
     ],
   },
   commands: {

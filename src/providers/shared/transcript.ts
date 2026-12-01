@@ -11,6 +11,8 @@ export interface ChatItem {
   text: string;
   /** kind が tool のときのツールの名前（Bash・Read など） */
   tool?: string;
+  /** interrupted＝エージェントを止めた印（esc・中断）。新しいアプリは「止めました」と出し、古いアプリは text をそのまま出す */
+  note?: "interrupted";
 }
 
 export interface Transcript {

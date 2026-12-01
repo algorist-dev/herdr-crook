@@ -2,6 +2,13 @@
 
 All notable changes to this plugin are listed here. Versions follow [Semantic Versioning](https://semver.org/) (x.y.z).
 
+## [1.3.9] - 2026-12-01
+
+### Changed
+
+- When you stop Claude Code (esc on the Mac, or the stop button on the iPhone), the chat now says so. Claude Code writes "[Request interrupted by user]" in its transcript, and the relay used to drop that line, so the chat showed a tool call with no result and no sign that Claude had stopped. The relay now sends the line with `note: "interrupted"`. Crook 1.13.0 and later show it as a short "Stopped" line; older versions of the app show Claude's own text
+- A message you write yourself that only starts with "[Request interrupted by user" is no longer hidden from the chat
+
 ## [1.3.8] - 2026-11-27
 
 ### Fixed

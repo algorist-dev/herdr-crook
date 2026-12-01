@@ -40,6 +40,11 @@ export function parseTranscriptLines(lines: string[]): ParsedTranscript {
     }
 
     if (row.type === "user") {
+      const stop = interruption(content);
+      if (stop) {
+        items.push({ id: uuid, role: "user", kind: "text", text: stop, note: "interrupted" });
+        continue;
+      }
       if (typeof content === "string") {
         if (!isNoise(content)) items.push({ id: uuid, role: "user", kind: "text", text: content });
         continue;
@@ -87,6 +92,16 @@ function count(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
 }
 
+/** Claude Code が止められたときに書く「[Request interrupted by user…]」。その文を返す（ほかの文と混ざっていれば止めた印とみなさない） */
+function interruption(content: unknown): string | null {
+  // 文がそれだけのときに限る（人がこの文で始まる長い文を貼ったときに、発言を隠さない）
+  const isStop = (t: unknown): t is string => typeof t === "string" && /^\[Request interrupted by user( for tool use)?\]$/.test(t.trim());
+  if (isStop(content)) return content.trim();
+  if (!Array.isArray(content)) return null;
+  const texts = (content as Rec[]).filter((b) => b.type === "text").map((b) => b.text);
+  return texts.length === 1 && isStop(texts[0]) ? texts[0].trim() : null;
+}
+
 function isNoise(text: string): boolean {
   const t = text.trim();
   return (
@@ -95,8 +110,7 @@ function isNoise(text: string): boolean {
     t.startsWith("<system-reminder>") ||
     t.startsWith("<command-") ||
     t.startsWith("<local-command-stdout>") ||
-    t.startsWith("<bash-stdout>") ||
-    t.startsWith("[Request interrupted by user")
+    t.startsWith("<bash-stdout>")
   );
 }
 

@@ -40,16 +40,35 @@ describe("parseTranscriptLines", () => {
     expect(items.map((i) => i.id)).toEqual(["u1", "u2"]);
   });
 
-  it("裏の作業の知らせ・コマンドの出力・中断の印は、ユーザーの発言として出さない", () => {
+  it("裏の作業の知らせ・コマンドの出力は、ユーザーの発言として出さない", () => {
     const notice = "<task-notification>\n<status>completed</status>\n</task-notification>";
     const { items } = parseTranscriptLines([
       line({ type: "user", uuid: "n1", origin: { kind: "task-notification" }, message: { content: notice } }),
       line({ type: "user", uuid: "n2", message: { content: "<local-command-stdout>Compacted</local-command-stdout>" } }),
       line({ type: "user", uuid: "n3", message: { content: "<bash-stdout>ok</bash-stdout><bash-stderr></bash-stderr>" } }),
-      line({ type: "user", uuid: "n4", message: { content: [{ type: "text", text: "[Request interrupted by user]" }] } }),
       line({ type: "user", uuid: "u1", origin: { kind: "human" }, message: { content: notice } }),
     ]);
     expect(items.map((i) => i.id)).toEqual(["u1"]);
+  });
+
+  it("止めた（esc・中断）ことは、ユーザーの発言ではなく「止めた」印として出す（古いアプリには Claude の文のまま見える）", () => {
+    const { items } = parseTranscriptLines([
+      line({ type: "assistant", uuid: "a1", message: { content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "touch x" } }] } }),
+      line({ type: "user", uuid: "r1", message: { content: [{ type: "tool_result", tool_use_id: "t1", is_error: true, content: "The user doesn't want to proceed" }] } }),
+      line({ type: "user", uuid: "i1", message: { content: [{ type: "text", text: "[Request interrupted by user for tool use]" }] } }),
+      line({ type: "user", uuid: "i2", message: { content: "[Request interrupted by user]" } }),
+    ]);
+    expect(items.slice(1)).toEqual([
+      { id: "i1", role: "user", kind: "text", text: "[Request interrupted by user for tool use]", note: "interrupted" },
+      { id: "i2", role: "user", kind: "text", text: "[Request interrupted by user]", note: "interrupted" },
+    ]);
+  });
+
+  it("その文で始まるだけの人の発言は、止めた印にしない", () => {
+    const { items } = parseTranscriptLines([
+      line({ type: "user", uuid: "h1", message: { content: "[Request interrupted by user] と出たのはなぜ？" } }),
+    ]);
+    expect(items).toEqual([{ id: "h1", role: "user", kind: "text", text: "[Request interrupted by user] と出たのはなぜ？" }]);
   });
 
   it("題名は最後の ai-title", () => {
