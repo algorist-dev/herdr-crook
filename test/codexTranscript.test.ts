@@ -22,6 +22,31 @@ describe("Codex の会話の記録", () => {
     expect(items.map((i) => i.text)).toEqual(["本当の発言"]);
   });
 
+  it("止めた知らせ（<turn_aborted>）は、止めた印の行にする", () => {
+    const user = (text: string) => row({ type: "message", role: "user", content: [{ type: "input_text", text }] });
+    const { items, title } = parseCodexLines(
+      [
+        user("<turn_aborted>\nThe user interrupted the previous turn on purpose. Any running unified exec processes may still be running in the background.\n</turn_aborted>"),
+        user("続けて"),
+      ],
+      0,
+    );
+    expect(items).toEqual([
+      { id: "cx0", role: "user", kind: "text", text: "Interrupted", note: "interrupted" },
+      { id: "cx1", role: "user", kind: "text", text: "続けて" },
+    ]);
+    expect(title).toBe("続けて");
+  });
+
+  it("<turn_aborted> で始まるだけの長い人の発言は、止めた印にしない", () => {
+    const user = (text: string) => row({ type: "message", role: "user", content: [{ type: "input_text", text }] });
+    const { items } = parseCodexLines(
+      [user("<turn_aborted> というタグの意味を教えて\nほかにも聞きたい"), user("<turn_aborted>これは何？</turn_aborted>")],
+      0,
+    );
+    expect(items.some((i) => i.note === "interrupted")).toBe(false);
+  });
+
   it("発言と返事とツールを読み、決まった指示は外す", () => {
     const lines = [
       JSON.stringify({ type: "session_meta", payload: { cwd: "/tmp" } }),

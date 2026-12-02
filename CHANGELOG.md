@@ -2,6 +2,12 @@
 
 All notable changes to this plugin are listed here. Versions follow [Semantic Versioning](https://semver.org/) (x.y.z).
 
+## [1.3.10] - 2026-12-02
+
+### Changed
+
+- When you stop Codex (esc on the Mac, or the stop button on the iPhone), the chat now says so, the same way as for Claude Code in 1.3.9. Codex writes a short note about the stop into its session log, which the relay used to drop; it now sends it with `note: "interrupted"`. Crook 1.13.0 and later show it as a short "Stopped" line
+
 ## [1.3.9] - 2026-12-01
 
 ### Changed

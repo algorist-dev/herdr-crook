@@ -18,6 +18,13 @@ function isNoise(text: string): boolean {
   );
 }
 
+/** Codex が止めたときに入れる知らせ（<turn_aborted>…</turn_aborted> だけの 1 つで、中が Codex の決まった文）なら true */
+function isAborted(content: unknown): boolean {
+  if (!Array.isArray(content)) return false;
+  const texts = (content as Rec[]).filter((b) => b.type === "input_text").map((b) => b.text);
+  return texts.length === 1 && typeof texts[0] === "string" && /^<turn_aborted>\s*(The user interrupted|The previous turn was interrupted)[\s\S]*<\/turn_aborted>$/.test(texts[0].trim());
+}
+
 function textOf(content: unknown, kind: "input_text" | "output_text"): string {
   if (!Array.isArray(content)) return "";
   return (content as Rec[])
@@ -76,6 +83,10 @@ export function parseCodexLines(lines: string[], base = 0): ParsedTranscript {
     if (!p) return;
     const id = `cx${base + i}`;
     if (p.type === "message" && p.role === "user") {
+      if (isAborted(p.content)) {
+        items.push({ id, role: "user", kind: "text", text: "Interrupted", note: "interrupted" });
+        return;
+      }
       const text = textOf(p.content, "input_text");
       if (!text) return;
       title ??= text.split("\n")[0]!.slice(0, 60);
